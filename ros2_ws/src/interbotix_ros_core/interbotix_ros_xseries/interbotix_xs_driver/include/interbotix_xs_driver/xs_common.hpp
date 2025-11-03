@@ -81,24 +81,24 @@ static const bool TORQUE_ENABLE = true;
 // Get motor configurations by default
 static bool LOAD_CONFIGS = true;
 
-// Enum for read failure behavior
-enum ReadFailureBehavior
-{
-  PUB_DXL_WB = 0,  // Publish values from Dynamixel Workbench
-  PUB_NAN = 1      // Publish NaN values on read failure
-};
-
 namespace mode
 {
 
 // Constants for operating modes
 inline static const std::string PWM = "pwm";
 inline static const std::string POSITION = "position";
-inline static const std::string EXT_POSITION = "ext_postition";
+inline static const std::string EXT_POSITION = "ext_position";
 inline static const std::string CURRENT_BASED_POSITION = "current_based_position";
 inline static const std::string LINEAR_POSITION = "linear_position";
 inline static const std::string VELOCITY = "velocity";
 inline static const std::string CURRENT = "current";
+
+inline static const int MODE_PWM = 16;
+inline static const int MODE_POSITION = 3;
+inline static const int MODE_EXT_POSITION = 4;
+inline static const int MODE_CURRENT_BASED_POSITION = 5;
+inline static const int MODE_VELOCITY = 1;
+inline static const int MODE_CURRENT = 0;
 
 }  // namespace mode
 
@@ -184,6 +184,15 @@ struct MotorRegVal
 using MapGroup = std::unordered_map<std::string, JointGroup>;
 using MapMotor = std::unordered_map<std::string, MotorState>;
 using MapGripper = std::unordered_map<std::string, Gripper>;
+
+// Enum defining the behavior on joint state read failures
+enum ReadFailureBehavior
+{
+  // Publishes whatever is given from the dxl_wb for all joints states (-pi)
+  PUB_DXL_WB = 0,
+  // Publishes NaN values for all joint states
+  PUB_NAN = 1
+};
 
 }  // namespace interbotix_xs
 

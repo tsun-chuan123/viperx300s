@@ -196,7 +196,7 @@ bool InterbotixDriverXS::set_joint_operating_mode(
     if (mode == mode::POSITION || mode == mode::LINEAR_POSITION) {
       // set position control mode if the desired mode is position or linear_position and not
       // already position
-      if (opmode != 3) {  // 3 = Position Control Mode
+      if (opmode != mode::MODE_POSITION) {
         for (auto const & joint_name : sister_map[name]) {
           dxl_wb.torque(motor_map[joint_name].motor_id, false);
           XSLOG_DEBUG("ID: %d, torqued off.", motor_map[joint_name].motor_id);
@@ -222,7 +222,7 @@ bool InterbotixDriverXS::set_joint_operating_mode(
     } else if (mode == mode::EXT_POSITION) {
       // set ext_position control mode if the desired mode is ext_position and not already
       // ext_position
-      if (opmode != 4) {  // 4 = Extended Position Control Mode
+      if (opmode != mode::MODE_EXT_POSITION) {
         for (auto const & joint_name : sister_map[name]) {
           dxl_wb.torque(motor_map[joint_name].motor_id, false);
           XSLOG_DEBUG("ID: %d, torqued off.", motor_map[joint_name].motor_id);
@@ -247,7 +247,7 @@ bool InterbotixDriverXS::set_joint_operating_mode(
         motor_map[motor_name].motor_id, profile_velocity, profile_acceleration);
     } else if (mode == mode::VELOCITY) {
       // set velocity control mode if the desired mode is velocity and not already velocity
-      if (opmode != 1) {  // 1 = Velocity Control Mode
+      if (opmode != mode::MODE_VELOCITY) {
         for (auto const & joint_name : sister_map[name]) {
           dxl_wb.torque(motor_map[joint_name].motor_id, false);
           XSLOG_DEBUG("ID: %d, torqued off.", motor_map[joint_name].motor_id);
@@ -267,7 +267,7 @@ bool InterbotixDriverXS::set_joint_operating_mode(
         "ID: %d, set mode velocity, prof_acc=%i.",
         motor_map[motor_name].motor_id, profile_acceleration);
     } else if (mode == mode::PWM) {
-      if (opmode != 16) {  // 16 = PWM Control Mode
+      if (opmode != mode::MODE_PWM) {
         // set pwm control mode if the desired mode is pwm
         for (auto const & joint_name : sister_map[name]) {
           dxl_wb.torque(motor_map[joint_name].motor_id, false);
@@ -283,7 +283,7 @@ bool InterbotixDriverXS::set_joint_operating_mode(
         "ID: %d, set mode pwm.",
         motor_map[motor_name].motor_id);
     } else if (mode == mode::CURRENT) {
-      if (opmode != 0) {  // 0 = Current Control Mode
+      if (opmode != mode::MODE_CURRENT) {
         // set current control mode if the desired mode is current
         for (auto const & joint_name : sister_map[name]) {
           dxl_wb.torque(motor_map[joint_name].motor_id, false);
@@ -299,7 +299,7 @@ bool InterbotixDriverXS::set_joint_operating_mode(
         "ID: %d, set mode current.",
         motor_map[motor_name].motor_id);
     } else if (mode == mode::CURRENT_BASED_POSITION) {
-      if (opmode != 5) {  // 5 = Current-based Position Control Mode
+      if (opmode != mode::MODE_CURRENT_BASED_POSITION) {
         // set current_based_position control mode if the desired mode is current_based_position
         // and not already current_based_position
         for (auto const & joint_name : sister_map[name]) {

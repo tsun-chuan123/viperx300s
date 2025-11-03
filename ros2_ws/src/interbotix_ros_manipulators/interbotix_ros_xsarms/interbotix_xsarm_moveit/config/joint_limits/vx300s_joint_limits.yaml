@@ -7,35 +7,53 @@ default_acceleration_scaling_factor: 1.0
 
 joint_limits:
   waist:
-    has_velocity_limits: false
+    has_velocity_limits: true
     max_velocity: 3.14
     has_acceleration_limits: true
     max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.15
+    max_position: 3.15
   shoulder:
-    has_velocity_limits: false
+    has_velocity_limits: true
     max_velocity: 3.14
     has_acceleration_limits: true
     max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -1.86  # Relaxed from -1.85005 to accommodate servo tolerance
+    max_position: 1.26
   elbow:
-    has_velocity_limits: false
+    has_velocity_limits: true
     max_velocity: 3.14
     has_acceleration_limits: true
     max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -1.77  # Relaxed for servo tolerance
+    max_position: 1.61
   forearm_roll:
-    has_velocity_limits: false
+    has_velocity_limits: true
     max_velocity: 3.14
     has_acceleration_limits: true
     max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.15
+    max_position: 3.15
   wrist_angle:
-    has_velocity_limits: false
+    has_velocity_limits: true
     max_velocity: 3.14
     has_acceleration_limits: true
     max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -1.87  # Relaxed for servo tolerance
+    max_position: 2.24
   wrist_rotate:
-    has_velocity_limits: false
+    has_velocity_limits: true
     max_velocity: 3.14
     has_acceleration_limits: true
     max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.15
+    max_position: 3.15
   left_finger:
     has_velocity_limits: true
     max_velocity: 1.0

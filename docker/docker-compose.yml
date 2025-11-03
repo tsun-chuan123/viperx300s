@@ -1,12 +1,12 @@
 services:
   viperx300s:
     build:
-      context: .
-      dockerfile: Dockerfile
-    image: viperx300s-ros2:humble
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: viperx300s-ros2:jetson-jazzy
     container_name: viperx300s_robot
     
-    # GPU 支援 (NVIDIA Container Runtime)
+    # GPU 支援 (NVIDIA Container Runtime for Jetson)
     runtime: nvidia
     
     # 特權模式以完整存取 USB 裝置
@@ -23,6 +23,24 @@ services:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
+      # Qt 平台插件配置 (修復 xcb 插件問題)
+      - QT_DEBUG_PLUGINS=0
+      - QT_QPA_PLATFORM=xcb
+      - QT_QPA_PLATFORM_PLUGIN_PATH=/usr/lib/aarch64-linux-gnu/qt5/plugins
+      - QT_XCB_GL_INTEGRATION=none
+      # OpenCV 使用系統 Qt 插件 (不使用 cv2 內建的) - 注意不要設定 QT_PLUGIN_PATH
+      # - QT_PLUGIN_PATH=/usr/lib/aarch64-linux-gnu/qt5/plugins
+      - OPENCV_VIDEOIO_PRIORITY_MSMF=0
+      # XDG runtime directory for Qt applications
+      - XDG_RUNTIME_DIR=/tmp/runtime-root
+      # OpenGL 渲染設定
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      # 本地訪問時使用 GPU,SSH 時自動切換到軟體渲染
+      - LIBGL_ALWAYS_INDIRECT=0
+      - LIBGL_ALWAYS_SOFTWARE=0
+      # RViz2 特定設定 - 使用 CPU 渲染器
+      - OGRE_RTT_MODE=Copy
+      - RVIZ_RENDERING_BACKEND=cpu
     
     # USB 裝置直通 (RealSense 和 Dynamixel U2D2)
     devices:
@@ -57,6 +75,9 @@ services:
       # 共享記憶體 (加速 ROS2 DDS 通訊)
       - /dev/shm:/dev/shm
       
+      # 掛載主機的 CUDA 13.0 toolkit (for PyTorch compilation)
+      - /usr/local/cuda-13.0:/usr/local/cuda-13.0:ro
+      
       # 保留 bash history
       # - ./bash_history:/root/.bash_history
     
@@ -66,6 +87,8 @@ services:
     # 啟動後保持容器執行
     stdin_open: true
     tty: true
+
+    stop_grace_period: 1s
     
     # 容器重啟政策
     restart: unless-stopped

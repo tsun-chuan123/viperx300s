@@ -1,4 +1,4 @@
-port: /dev/ttyUSB0
+port: /dev/ttyDXL
 
 joint_order: [waist, shoulder, elbow, forearm_roll, wrist_angle, wrist_rotate, gripper]
 sleep_positions: [0, -1.85, 1.55, 0, 0.8, 0, 0]

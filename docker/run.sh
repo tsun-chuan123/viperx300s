@@ -31,14 +31,28 @@ echo "======================================"
 
 # 設定 X11 授權 (允許 Docker 容器使用 GUI)
 XAUTH=/tmp/.docker.xauth
-if [ ! -f $XAUTH ]; then
-    touch $XAUTH
-    xauth nlist $DISPLAY | sed -e 's/^..../ffff/' | xauth -f $XAUTH nmerge -
-    chmod 644 $XAUTH
-fi
 
-# 允許本地 X server 接受連線
-xhost +local:docker > /dev/null 2>&1
+# 清理舊的授權檔案
+rm -f $XAUTH
+
+# 建立新的授權檔案
+touch $XAUTH
+chmod 644 $XAUTH
+
+# 保留原始 DISPLAY（含 localhost:10.0）以支援 SSH X11 forwarding 的 TCP 連線
+echo "✓ Using DISPLAY=$DISPLAY"
+
+# 為 SSH X11 forwarding 生成授權 (支援 TCP 連線)
+if [[ $DISPLAY == localhost:* ]] || [[ $DISPLAY == *:*.* ]]; then
+    # SSH X11 forwarding 模式
+    xauth nlist $DISPLAY 2>/dev/null | sed -e 's/^..../ffff/' | xauth -f $XAUTH nmerge - 2>/dev/null
+    # 也嘗試添加 Unix socket 格式
+    xauth nlist :0 2>/dev/null | sed -e 's/^..../ffff/' | xauth -f $XAUTH nmerge - 2>/dev/null
+else
+    # 本地 X11 模式
+    xauth nlist $DISPLAY | sed -e 's/^..../ffff/' | xauth -f $XAUTH nmerge - 2>/dev/null
+    xhost +local:docker > /dev/null 2>&1
+fi
 
 # 啟動容器 (背景執行)
 docker compose up -d

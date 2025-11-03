@@ -32,14 +32,17 @@ def load_pretrained_model(model_path, model_base, model_name, load_8bit=False, l
     if load_8bit:
         kwargs['load_in_8bit'] = True
     elif load_4bit:
-        # Use only quantization_config for 4-bit; do not also pass load_in_4bit
+        # 4-bit 量化配置 (已註解,改用 FP16)
         kwargs['quantization_config'] = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_compute_dtype=torch.float16,
             bnb_4bit_use_double_quant=True,
-            bnb_4bit_quant_type='nf4'
+            bnb_4bit_quant_type='nf4',
+            llm_int8_enable_fp32_cpu_offload=True  # 允許 CPU offload
         )
+        kwargs['max_memory'] = {0: '100GiB', 'cpu': '100GiB'}  # 為 Thor 的統一記憶體架構設定
     else:
+        # 使用 FP16 精度直接運行 (推薦用於 122GB VRAM 的 NVIDIA Thor)
         kwargs['torch_dtype'] = torch.float16
 
     if use_flash_attn:

@@ -14,23 +14,71 @@ import json
 import numpy as np
 import requests
 from PIL import Image, ImageDraw, ImageQt
+
+# 配置 Qt 環境 (必須在導入 cv2 和 PyQt5 之前)
+try:
+    # 清除可能衝突的環境變數 - 特別是 QT_PLUGIN_PATH 會導致 PyQt5 搜尋 cv2 的插件
+    for env_var in ['QT_PLUGIN_PATH']:
+        os.environ.pop(env_var, None)
+    
+    # 強制使用 xcb 平台插件
+    os.environ['QT_QPA_PLATFORM'] = 'xcb'
+    os.environ['QT_X11_NO_MITSHM'] = '1'
+    
+    # 只設定 platform plugin 路徑，不設定全局 QT_PLUGIN_PATH
+    platform_paths = [
+        '/usr/lib/aarch64-linux-gnu/qt5/plugins/platforms',  # ARM64 (Jetson)
+        '/usr/lib/x86_64-linux-gnu/qt5/plugins/platforms',   # x86_64
+        '/usr/lib/aarch64-linux-gnu/qt/plugins/platforms',   # ARM64 alternative
+        '/usr/lib/x86_64-linux-gnu/qt/plugins/platforms',    # x86_64 alternative
+        '/usr/lib/qt5/plugins/platforms',                     # Generic
+        '/usr/lib/qt/plugins/platforms',                      # Generic alternative
+    ]
+    
+    qt_plugin_found = False
+    for platform_dir in platform_paths:
+        if os.path.isdir(platform_dir):
+            os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = platform_dir
+            qt_plugin_found = True
+            print(f"[Qt] Using platform plugin path: {platform_dir}", file=sys.stderr)
+            break
+    
+    # 如果找不到系統 Qt 插件,禁用 OpenCV 的 Qt 後端
+    if not qt_plugin_found:
+        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+        print("[Qt] No Qt plugins found, using offscreen platform", file=sys.stderr)
+        
+except Exception as e:
+    print(f"[Qt] Warning: Failed to configure Qt: {e}", file=sys.stderr)
+    # 嘗試使用 offscreen 作為後備
+    os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+
+# 確保 OpenCV 不使用自己內建的 Qt 插件
 import cv2
 
+# 移除 OpenCV 的 Qt 插件路徑 (如果存在) - 更新到正確的 Python 3.12 路徑
 try:
-    os.environ.pop('QT_PLUGIN_PATH', None)
-    os.environ.setdefault('QT_QPA_PLATFORM', 'xcb')
-    for p in [
-        '/usr/lib/x86_64-linux-gnu/qt5/plugins/platforms',
-        '/usr/lib/x86_64-linux-gnu/qt/plugins/platforms',
-        '/usr/lib/qt/plugins/platforms',
-    ]:
-        if os.path.isdir(p):
-            os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = p
-            root = os.path.dirname(p)
-            os.environ['QT_PLUGIN_PATH'] = root
-            break
-except Exception:
-    pass
+    # 檢查多個可能的 cv2 Qt 插件路徑
+    possible_cv2_qt_paths = [
+        '/opt/venv/lib/python3.12/site-packages/cv2/qt/plugins',
+        '/usr/local/lib/python3.12/dist-packages/cv2/qt/plugins',
+        '/usr/local/lib/python3.10/dist-packages/cv2/qt/plugins',
+    ]
+    
+    for cv2_qt_plugin_path in possible_cv2_qt_paths:
+        if os.path.isdir(cv2_qt_plugin_path):
+            # 暫時移除以防止衝突
+            import shutil
+            backup_path = cv2_qt_plugin_path + '.backup'
+            if not os.path.exists(backup_path):
+                shutil.move(cv2_qt_plugin_path, backup_path)
+                print(f"[Qt] Moved conflicting cv2 Qt plugins to {backup_path}", file=sys.stderr)
+                break
+except Exception as e:
+    print(f"[Qt] Warning: Could not remove cv2 Qt plugins: {e}", file=sys.stderr)
+
+# 禁用 OpenCV 的 Qt 後端顯示功能 (使用 PyQt5 替代)
+cv2.setLogLevel(0)  # 減少 OpenCV 日誌輸出
 
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -210,16 +258,16 @@ class ServerProcess:
     def __init__(self):
         self.controller_process = None
         self.model_worker_process = None
-        self.controller_url = "http://10.0.0.1:11000"
+        self.controller_url = "http://127.0.0.1:11000"
 
     def start_controller(self, host="0.0.0.0", port=11000):
         cmd = [sys.executable, "-m", "point.serve.controller", "--host", host, "--port", str(port)]
         logger.info(f"Starting controller: {' '.join(cmd)}")
         self.controller_process = subprocess.Popen(cmd)
-        self.controller_url = f"http://{('10.0.0.1' if host in ['0.0.0.0', '::'] else host)}:{port}"
+        self.controller_url = f"http://{('127.0.0.1' if host in ['0.0.0.0', '::'] else host)}:{port}"
 
-    def start_model_worker(self, host="0.0.0.0", controller_url="http://10.0.0.1:11000",
-                           port=22000, worker_url="http://10.0.0.1:22000",
+    def start_model_worker(self, host="0.0.0.0", controller_url="http://127.0.0.1:11000",
+                           port=22000, worker_url="http://127.0.0.1:22000",
                            model_path="wentao-yuan/robopoint-v1-vicuna-v1.5-13b", load_4bit=True):
         cmd = [
             sys.executable, "-m", "point.serve.model_worker",
@@ -248,7 +296,7 @@ class ModelWorkerThread(QThread):
     error_occurred = pyqtSignal(str)
     finished_request = pyqtSignal()
 
-    def __init__(self, controller_url="http://10.0.0.1:11000"):
+    def __init__(self, controller_url="http://127.0.0.1:11000"):
         super().__init__()
         self.controller_url = controller_url
         self.request_data = None
@@ -1978,7 +2026,7 @@ class RoboPointMainWindow(QMainWindow):
 
 def main():
     parser = argparse.ArgumentParser(description="RoboPoint Visual Servoing GUI")
-    parser.add_argument("--controller-url", type=str, default="http://10.0.0.1:11000", help="Controller URL")
+    parser.add_argument("--controller-url", type=str, default="http://127.0.0.1:11000", help="Controller URL")
     parser.add_argument("--model-path", type=str, default="wentao-yuan/robopoint-v1-vicuna-v1.5-13b", help="Model path")
     parser.add_argument("--load-4bit", action="store_true", default=True, help="Load model in 4-bit mode")
     parser.add_argument('-r', '--remote', action='store_true', help='Receive camera images from a remote robot (subscribe to robot IP).')

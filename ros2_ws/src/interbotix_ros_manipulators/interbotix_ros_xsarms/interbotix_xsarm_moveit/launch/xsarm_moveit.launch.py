@@ -113,16 +113,19 @@ def launch_setup(context, *args, **kwargs):
 
     ompl_planning_pipeline_config = {
         'move_group': {
-            'planning_plugin':
-                'ompl_interface/OMPLPlanner',
-            'request_adapters':
-                'default_planner_request_adapters/AddTimeOptimalParameterization '
-                'default_planner_request_adapters/FixWorkspaceBounds '
-                'default_planner_request_adapters/FixStartStateBounds '
-                'default_planner_request_adapters/FixStartStateCollision '
-                'default_planner_request_adapters/FixStartStatePathConstraints',
-            'start_state_max_bounds_error':
-                0.1,
+            'planning_plugins': ['ompl_interface/OMPLPlanner'],
+            'request_adapters': [
+                'default_planning_request_adapters/ResolveConstraintFrames',
+                'default_planning_request_adapters/ValidateWorkspaceBounds',
+                'default_planning_request_adapters/CheckStartStateBounds',
+                'default_planning_request_adapters/CheckStartStateCollision',
+            ],
+            'response_adapters': [
+                'default_planning_response_adapters/AddTimeOptimalParameterization',
+                'default_planning_response_adapters/ValidateSolution',
+                'default_planning_response_adapters/DisplayMotionPath',
+            ],
+            'start_state_max_bounds_error': 0.05,  # Allow 0.05 rad (~2.9°) tolerance
         }
     }
 
@@ -164,6 +167,7 @@ def launch_setup(context, *args, **kwargs):
         'publish_geometry_updates': True,
         'publish_state_updates': True,
         'publish_transforms_updates': True,
+        'monitor_dynamics': False,
     }
 
     sensor_parameters = {
@@ -171,6 +175,10 @@ def launch_setup(context, *args, **kwargs):
     }
 
     remappings = [
+        (
+            'joint_states',
+            f'/{robot_name_launch_arg.perform(context)}/joint_states'
+        ),
         (
             f'{robot_name_launch_arg.perform(context)}/get_planning_scene',
             f'/{robot_name_launch_arg.perform(context)}/get_planning_scene'
@@ -191,6 +199,7 @@ def launch_setup(context, *args, **kwargs):
         # namespace=robot_name_launch_arg,
         parameters=[
             {
+                'moveit_controller_manager': 'moveit_simple_controller_manager/MoveItSimpleControllerManager',
                 'planning_scene_monitor_options': {
                     'robot_description':
                         'robot_description',

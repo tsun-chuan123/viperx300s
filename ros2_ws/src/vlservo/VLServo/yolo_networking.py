@@ -1,6 +1,6 @@
 # Set these values for your network
 robot_ip = '10.0.0.3'
-remote_computer_ip = '10.0.0.1'
+remote_computer_ip = '127.0.0.1'
 
 # Set these to your preferred port numbers
 # hello d435 => 4ello d435 => 4435

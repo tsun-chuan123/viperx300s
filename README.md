@@ -1,6 +1,6 @@
 # ViperX-300S Visual Servoing Control System
 
-A visual servoing control system for ViperX-300S robotic arm based on ROS2 Humble, integrating VLPoint vision processing and MoveIt2 motion planning.
+A visual servoing control system for ViperX-300S robotic arm based on ROS2 Jazzy, integrating VLPoint vision processing and MoveIt2 motion planning.
 
 ## Quick Start
 
@@ -98,14 +98,15 @@ xhost +local:docker
 
 Check if joint states are being published:
 ```bash
-ros2 topic echo /joint_states
+ros2 topic echo /vx300s/joint_states
 ```
 
 ---
 
 ## System Architecture
 
-- **OS**: Ubuntu 22.04 + ROS2 Humble
+- **OS**: Ubuntu 24.04 + ROS2 Jazzy
 - **Motion Planning**: MoveIt2
 - **Vision Processing**: VLPoint + Visual Servoing
-- **Hardware**: ViperX-300S + RealSense Camera
+- **Hardware**: ViperX-300S + RealSense D435 Camera
+- **GPU**: NVIDIA Jetson (CUDA 13.0 + PyTorch)

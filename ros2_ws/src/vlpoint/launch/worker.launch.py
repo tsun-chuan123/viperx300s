@@ -26,7 +26,7 @@ def generate_launch_description():
             '--device', device,
             '--limit-model-concurrency', limit_model_concurrency,
             '--stream-interval', stream_interval,
-            '--load-4bit',
+            # '--load-4bit',  # 註解掉量化,直接使用 FP16 運行
         ],
         name='vlpoint_worker',
         output='screen'
@@ -35,8 +35,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('worker_host', default_value='0.0.0.0'),
         DeclareLaunchArgument('worker_port', default_value='22000'),
-        DeclareLaunchArgument('controller_address', default_value='http://10.0.0.1:11000'),
-        DeclareLaunchArgument('worker_address', default_value='http://10.0.0.1:22000'),
+        DeclareLaunchArgument('controller_address', default_value='http://127.0.0.1:11000'),
+        DeclareLaunchArgument('worker_address', default_value='http://127.0.0.1:22000'),
         DeclareLaunchArgument('model_path', default_value='wentao-yuan/robopoint-v1-vicuna-v1.5-13b'),
         DeclareLaunchArgument('device', default_value='cuda'),
         DeclareLaunchArgument('limit_model_concurrency', default_value='5'),
